@@ -10,6 +10,15 @@ Standalone [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) p
 
 This package is **not** a fork or patch of the Plannotator monorepo. It uses the Plannotator app you already have installed.
 
+### This fork
+
+[`Unheat/dsh-plannotator`](https://github.com/Unheat/dsh-plannotator) tracks upstream with two fixes for current DeepSeek Harness (session format v4):
+
+- **Plan-mode intercept fires again.** DSH 0.1.2-alpha.4 replaced `session.events` with `session.snapshotEvents()`, so reading the old field yielded `undefined`, `isPlanModeActive()` returned `false`, and `exit_plan_mode` fell through to the native review card. `sessionEvents()` in `lib/session-text.js` resolves either form.
+- **Feedback is accepted again.** Format v4 rejects the retired `{ kind: 'plugin', plugin: 'plannotator' }` source with `format v4 message requires a producer-owned source kind`. Notices built by `lib/source.js` stamp `kind: 'plugin:dsh-plannotator'`.
+
+    pnpm add dsh-plannotator@github:Unheat/dsh-plannotator#v0.2.1
+
 Layout follows [dsh-plugin-starter](https://github.com/ciceroyang/dsh-plugin-starter): host plugin, pure `lib/` helpers, runtime skill, `node:test`, CI, and a bundle manifest — zero dependencies, no build step.
 
     index.js                    host plugin (plan intercept + commands + skill)

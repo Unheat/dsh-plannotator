@@ -67,6 +67,44 @@ test('shouldInterceptExitPlanMode leaves official validation to exit_plan_mode w
   }, planMode(true)), false)
 })
 
+test('isPlanModeActive reads plan/mode from snapshotEvents when session.events is gone', () => {
+  const agent = {
+    inject() {},
+    session: { snapshotEvents: () => [{ type: 'plan/mode', data: { active: true } }] },
+  }
+  assert.equal(isPlanModeActive(agent), true)
+  assert.equal(shouldInterceptExitPlanMode({
+    name: EXIT_PLAN_MODE,
+    arguments: { plan: validPlan },
+    agent,
+  }), true)
+})
+
+test('isPlanModeActive follows the last plan/mode event', () => {
+  const agent = {
+    inject() {},
+    session: {
+      snapshotEvents: () => [
+        { type: 'plan/mode', data: { active: true } },
+        { type: 'plan/mode', data: { active: false } },
+      ],
+    },
+  }
+  assert.equal(isPlanModeActive(agent), false)
+})
+
+test('settlePlanDecision stamps a producer-owned source kind on approval notes', async () => {
+  let injected
+  const agent = { inject(message) { injected = message } }
+  await settlePlanDecision({ get: () => ({ active: true }), set: () => 'queued' }, agent, {
+    kind: 'approved',
+    notes: 'Keep the lock ordered',
+  })
+  assert.equal(injected.source.kind, 'plugin:dsh-plannotator')
+  assert.equal(injected.source.form, 'notice')
+  assert.equal('plugin' in injected.source, false)
+})
+
 test('shouldInterceptExitPlanMode intercepts an in-mode plan that starts with a heading', () => {
   assert.equal(shouldInterceptExitPlanMode({
     name: EXIT_PLAN_MODE,
